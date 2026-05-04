@@ -1,0 +1,76 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function autenticado() {
+      return request.auth != null;
+    }
+
+    function esPropio(userId) {
+      return autenticado() && request.auth.uid == userId;
+    }
+
+    function estaEnSala(salaId) {
+      return autenticado() &&
+        request.auth.uid in
+          get(/databases/$(database)/documents/salas/$(salaId)).data.participantes;
+    }
+
+    // ── Usuarios ────────────────────────────────────────────────────────────
+    // Cada usuario solo puede leer y escribir su propio perfil y subcollections.
+    match /usuarios/{userId} {
+      allow read, write: if esPropio(userId);
+
+      match /perfilCoparentalCompartido/{docId} {
+        allow read, write: if esPropio(userId);
+      }
+
+      match /perfilCoparentalIndividual/{docId} {
+        allow read, write: if esPropio(userId);
+      }
+    }
+
+    // ── Salas ────────────────────────────────────────────────────────────────
+    match /salas/{salaId} {
+      // Cualquier usuario autenticado puede leer el documento de sala para
+      // verificar si el código existe antes de unirse.
+      allow read: if autenticado();
+
+      // Solo el creador puede crear la sala (y debe estar en participantes).
+      allow create: if autenticado() &&
+        request.auth.uid == request.resource.data.creadoPor &&
+        request.auth.uid in request.resource.data.participantes;
+
+      // Se permite actualizar si:
+      //   a) ya es participante, o
+      //   b) la sala tiene menos de 2 participantes y el usuario se está uniendo.
+      allow update: if autenticado() && (
+        request.auth.uid in resource.data.participantes ||
+        (resource.data.participantes.size() < 2 &&
+         request.auth.uid in request.resource.data.participantes)
+      );
+
+      // ── Mensajes ──────────────────────────────────────────────────────────
+      // Solo los participantes de la sala pueden leer y crear mensajes.
+      // No se permite editar ni borrar mensajes existentes.
+      match /mensajes/{mensajeId} {
+        allow read, create: if estaEnSala(salaId);
+      }
+
+      // ── Acuerdos ──────────────────────────────────────────────────────────
+      match /acuerdos/{acuerdoId} {
+        allow read, create: if estaEnSala(salaId);
+      }
+
+      // ── Logs ──────────────────────────────────────────────────────────────
+      match /logs/{logId} {
+        allow read, create: if estaEnSala(salaId);
+      }
+
+      // ── Contexto ──────────────────────────────────────────────────────────
+      match /contexto/{contextoId} {
+        allow read, write: if estaEnSala(salaId);
+      }
+    }
+  }
+}
