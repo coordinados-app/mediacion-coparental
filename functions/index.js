@@ -42,7 +42,10 @@ exports.openaiProxy = onRequest(
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
           body: JSON.stringify({ model, messages, max_tokens, temperature }),
         });
-        if (!response.ok) { res.status(500).json({ error: `OpenAI: ${response.status}` }); return; }
+        if (!response.ok) {
+          if (response.status === 429) { res.status(429).json({ error: "insufficient_quota" }); return; }
+          res.status(500).json({ error: `OpenAI: ${response.status}` }); return;
+        }
         res.json({ result: await response.json() });
       } catch (e) {
         res.status(500).json({ error: e.message });
@@ -123,20 +126,24 @@ exports.notificarNuevoMensaje = onDocumentCreated(
 
     const nombreEmisor = sala.nombres?.[mensaje.autorId] ?? "Alguien";
 
-    await admin.messaging().send({
-      token: fcmToken,
-      notification: {
-        title: `Nuevo mensaje de ${nombreEmisor}`,
-        body: "Abrí COOPAR para verlo.",
-      },
-      webpush: {
-        fcmOptions: {
-          link: "https://mediacion-coparental.web.app",
-        },
+    try {
+      await admin.messaging().send({
+        token: fcmToken,
         notification: {
-          icon: "/favicon.svg",
+          title: `Nuevo mensaje de ${nombreEmisor}`,
+          body: "Abrí COOPAR para verlo.",
         },
-      },
-    });
+        webpush: {
+          fcmOptions: { link: "https://mediacion-coparental.web.app" },
+          notification: { icon: "/favicon.svg" },
+        },
+      });
+    } catch (err) {
+      // Token vencido o inválido — limpiar para no reintentar
+      const codigo = err?.errorInfo?.code ?? "";
+      if (codigo.includes("registration-token-not-registered") || codigo.includes("invalid-registration-token")) {
+        await admin.firestore().doc(`usuarios/${receptorId}`).update({ fcmToken: admin.firestore.FieldValue.delete() });
+      }
+    }
   }
 );

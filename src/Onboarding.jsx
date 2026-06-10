@@ -5,7 +5,7 @@ import OnboardingLayout from "./OnboardingLayout";
 import OptionButton from "./OptionButton";
 import {
   IcoAcuerdos, IcoEscudo, IcoNino, IcoMensaje,
-  IcoContexto, IcoEditar, IcoAtencion, IcoCandado,
+  IcoContexto, IcoEditar, IcoAtencion, IcoCandado, IcoCheck,
 } from "./components/icons";
 
 // ─── Estilos internos ────────────────────────────────────────────────────────
@@ -228,12 +228,13 @@ export default function Onboarding({ usuario, codigoInvitacion, onComplete }) {
       await setDoc(doc(db, "usuarios", usuario.uid), {
         onboardingVisto: true,
         tieneMedidaRestriccion: restriccion === "si",
-        modoMediado: true,
+        modoMediado: restriccion === "si",
         contadorDetecciones: 0,
         email: usuario.email,
         nombrePropio: usuario.displayName || usuario.email.split("@")[0],
         nombreOtra: "La otra parte",
         nombreHijos: nino.nombre || "",
+        primeraUso: serverTimestamp(),
       }, { merge: true });
       onComplete();
     } catch {

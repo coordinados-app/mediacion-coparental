@@ -2,7 +2,7 @@ import ModuleCard from "../components/ModuleCard";
 import {
   IcoMensaje, IcoSalud, IcoEducacion, IcoAgenda, IcoDocumentos,
   IcoGastos, IcoContactos, IcoAcuerdos, IcoResumen,
-  IcoMenu, IcoCampana, IcoEscudo,
+  IcoMenu, IcoCampana, IcoEscudo, IcoCandado,
 } from "../components/icons";
 
 // ── Mini ilustración del héroe ────────────────────────────────────────────────
@@ -37,7 +37,7 @@ function IlustracionHero() {
 // ── Configuración de módulos ──────────────────────────────────────────────────
 
 const MODULOS = [
-  { id: "chat",       Icon: IcoMensaje,    bg: "#D4E4F0", iconColor: "#5080B0", titulo: "Conversaciones", desc: "Comunicación mediada y segura." },
+  { id: "chat",       Icon: IcoMensaje,    bg: "#D4E4F0", iconColor: "#5080B0", titulo: "Chat", desc: "Comunicación mediada y segura." },
   { id: "salud",      Icon: IcoSalud,      bg: "#FFE4E4", iconColor: "#C05060", titulo: "Salud",           desc: "Historial médico, medicación y más." },
   { id: "educacion",  Icon: IcoEducacion,  bg: "#D4E4F0", iconColor: "#5080B0", titulo: "Educación",      desc: "Información escolar y eventos." },
   { id: "agenda",     Icon: IcoAgenda,     bg: "#E4EAFF", iconColor: "#5060C0", titulo: "Agenda",         desc: "Visitas, traslados y actividades." },
@@ -50,9 +50,10 @@ const MODULOS = [
 
 // ── Componente principal ──────────────────────────────────────────────────────
 
-export default function HomeScreen({ perfil, onNavegar, onCerrarSesion }) {
+export default function HomeScreen({ perfil, mostrarEncuesta, onNavegar, onCerrarSesion }) {
   const nombre = perfil?.nombrePropio || "Hola";
   const inicial = nombre[0]?.toUpperCase() || "?";
+  const tieneMedida = !!perfil?.tieneMedidaRestriccion;
 
   return (
     <div style={{
@@ -125,6 +126,67 @@ export default function HomeScreen({ perfil, onNavegar, onCerrarSesion }) {
         </div>
         <IlustracionHero />
       </div>
+
+      {/* ── Banner encuesta (día 7+) ── */}
+      {mostrarEncuesta && (
+        <div
+          onClick={() => onNavegar("encuesta")}
+          style={{
+            margin: "0 16px 16px",
+            background: "linear-gradient(135deg, #5080FF 0%, #7B6FE8 100%)",
+            borderRadius: 14,
+            padding: "16px 18px",
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
+            cursor: "pointer",
+            boxShadow: "0 2px 12px rgba(80,128,255,0.30)",
+          }}
+        >
+          <div style={{ flex: 1 }}>
+            <p style={{ fontSize: 13, fontWeight: 800, color: "#fff", margin: "0 0 3px", letterSpacing: -0.1 }}>¡Llegamos a los 7 días!</p>
+            <p style={{ fontSize: 12.5, color: "rgba(255,255,255,0.85)", margin: 0, lineHeight: 1.4 }}>
+              Tu opinión nos ayuda a mejorar. Son 5 minutos.
+            </p>
+          </div>
+          <div style={{ background: "rgba(255,255,255,0.20)", borderRadius: 10, padding: "8px 14px", flexShrink: 0 }}>
+            <span style={{ fontSize: 13, fontWeight: 700, color: "#fff" }}>Completar →</span>
+          </div>
+        </div>
+      )}
+
+      {/* ── Banner medida judicial (solo si hay restricción activa) ── */}
+      {tieneMedida && (
+        <div
+          onClick={() => onNavegar("medida")}
+          style={{
+            margin: "0 16px 16px",
+            background: "#fff3f0",
+            border: "1.5px solid #e08080",
+            borderLeft: "4px solid #c0392b",
+            borderRadius: 14,
+            padding: "14px 16px",
+            display: "flex",
+            alignItems: "center",
+            gap: 14,
+            cursor: "pointer",
+            boxShadow: "0 1px 6px rgba(0,0,0,0.06)",
+          }}
+        >
+          <div style={{ width: 40, height: 40, borderRadius: "50%", background: "#fde0d8", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <IcoCandado size={20} color="#c0392b" />
+          </div>
+          <div style={{ flex: 1 }}>
+            <p style={{ fontSize: 13, fontWeight: 700, color: "#c0392b", margin: "0 0 2px" }}>Medida de restricción vigente</p>
+            <p style={{ fontSize: 11.5, color: "#7A8594", margin: 0, lineHeight: 1.4 }}>
+              La app funciona en modo mediado. Tocá para informar si la medida cesó.
+            </p>
+          </div>
+          <svg viewBox="0 0 8 14" width="8" height="14" fill="none">
+            <path d="M1 1l6 6-6 6" stroke="#c0392b" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+          </svg>
+        </div>
+      )}
 
       {/* ── Accesos rápidos ── */}
       <div style={{ padding: "4px 16px 24px" }}>

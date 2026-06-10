@@ -1,11 +1,14 @@
-import { clasificar } from "./clasificador";
+import { clasificar, preclasificarDirecto } from "./clasificador";
 import { mediar, mediarEvaluar, mediarDirectoLeve, mediarDirectoMedio, mediarDirectoIntenso, generarSintesisAcuerdo, generarResumenContexto } from "./mediador";
 
 export async function procesarMensaje(mensaje, historialConversacion, perfil, historialAsistencia = [], contextoSala = "", modoActual = "unknown", modoMediado = true) {
   console.log("PROCESANDO:", mensaje, "| modo:", modoMediado ? "mediado" : "directo");
 
   // PASO 1 — Clasificar
-  const clasificacion = await clasificar(mensaje, historialConversacion, perfil, contextoSala, modoActual, modoMediado);
+  // Modo directo usa pre-clasificador liviano; modo mediado usa clasificador completo
+  const clasificacion = !modoMediado
+    ? await preclasificarDirecto(mensaje, perfil)
+    : await clasificar(mensaje, historialConversacion, perfil, contextoSala, modoActual, modoMediado);
 
   console.log("CLASIFICADOR:", JSON.stringify({
     mensaje,

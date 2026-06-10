@@ -8,6 +8,7 @@ export default function CoordinacionRetiro({ mensajeOriginal, perfil, onConfirma
   const [hora, setHora] = useState("");
   const [lugar, setLugar] = useState("");
   const [quienRetira, setQuienRetira] = useState("");
+  const [nombreTercero, setNombreTercero] = useState("");
   const [error, setError] = useState("");
 
   function handleConfirmar() {
@@ -15,15 +16,20 @@ export default function CoordinacionRetiro({ mensajeOriginal, perfil, onConfirma
       setError("Completá todos los campos para que el mensaje sea claro.");
       return;
     }
+    if (quienRetira === "Tercero" && !nombreTercero.trim()) {
+      setError("Indicá el nombre del tercero.");
+      return;
+    }
     setError("");
 
+    const quienFinal = quienRetira === "Tercero" ? `Tercero: ${nombreTercero.trim()}` : quienRetira;
     const mensajeCompleto = `${mensajeOriginal}
 
 Detalles del retiro/entrega:
 - Día: ${dia}
 - Hora: ${hora}
 - Lugar: ${lugar}
-- Quién retira/entrega: ${quienRetira}`;
+- Quién retira/entrega: ${quienFinal}`;
 
     onConfirmar(mensajeCompleto);
   }
@@ -117,17 +123,27 @@ Detalles del retiro/entrega:
                 {perfil?.nombreOtra || "La otra parte"}
               </button>
               <button
-                onClick={() => setQuienRetira("Ambos")}
+                onClick={() => { setQuienRetira("Tercero"); setNombreTercero(""); }}
                 style={{
                   flex: 1, padding: "10px", borderRadius: 10,
-                  background: quienRetira === "Ambos" ? "#075E54" : "#f0f2f5",
-                  color: quienRetira === "Ambos" ? "#fff" : "#303030",
+                  background: quienRetira === "Tercero" ? "#075E54" : "#f0f2f5",
+                  color: quienRetira === "Tercero" ? "#fff" : "#303030",
                   border: "none", fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit"
                 }}
               >
-                Ambos
+                Tercero
               </button>
             </div>
+            {quienRetira === "Tercero" && (
+              <input
+                type="text"
+                value={nombreTercero}
+                onChange={(e) => setNombreTercero(e.target.value)}
+                placeholder="¿Quién? Ej: la abuela, el tío Marcos"
+                style={{ ...input, marginTop: 8 }}
+                autoFocus
+              />
+            )}
           </div>
         </div>
 

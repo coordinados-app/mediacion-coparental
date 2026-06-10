@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>COOPAR — Logo Instagram</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #1a1a1a;
+      font-family: 'Inter', sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 48px;
+      padding: 48px 24px;
+    }
+
+    .label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    /* ── VERSIÓN PERFIL (500x500) ── */
+    .perfil {
+      width: 500px;
+      height: 500px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #1B2D4A 0%, #2D1B6B 50%, #1a1040 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 0 6px #2a2a2a, 0 0 0 8px #333;
+    }
+
+    /* Aura de fondo */
+    .perfil::before {
+      content: '';
+      position: absolute;
+      width: 320px; height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(80,128,255,0.25) 0%, transparent 70%);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .perfil::after {
+      content: '';
+      position: absolute;
+      width: 200px; height: 200px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(134,59,255,0.20) 0%, transparent 70%);
+      bottom: 60px; right: 60px;
+    }
+
+    .perfil-icon {
+      position: relative;
+      z-index: 2;
+      margin-bottom: 18px;
+    }
+
+    .perfil-name {
+      position: relative;
+      z-index: 2;
+      font-size: 64px;
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: -2px;
+      line-height: 1;
+    }
+
+    .perfil-tagline {
+      position: relative;
+      z-index: 2;
+      font-size: 14px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.45);
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      margin-top: 8px;
+    }
+
+    /* ── VERSIÓN HORIZONTAL (banner/stories header) ── */
+    .horizontal {
+      width: 600px;
+      height: 200px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, #1B2D4A 0%, #2D1B6B 60%, #1a1040 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 0 48px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.4);
+    }
+    .horizontal::before {
+      content: '';
+      position: absolute;
+      width: 280px; height: 280px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(80,128,255,0.18) 0%, transparent 70%);
+      right: -40px; top: -60px;
+    }
+    .h-icon { position: relative; z-index: 2; flex-shrink: 0; }
+    .h-text { position: relative; z-index: 2; }
+    .h-name {
+      font-size: 52px;
+      font-weight: 900;
+      color: #fff;
+      letter-spacing: -1.5px;
+      line-height: 1;
+    }
+    .h-tagline {
+      font-size: 13px;
+      font-weight: 500;
+      color: rgba(255,255,255,0.45);
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      margin-top: 6px;
+    }
+
+    /* ── VERSIÓN MINI PREVIEW ── */
+    .mini-wrap {
+      display: flex;
+      gap: 32px;
+      align-items: center;
+    }
+    .mini {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #1B2D4A 0%, #2D1B6B 50%, #1a1040 100%);
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column;
+      gap: 2px;
+      box-shadow: 0 0 0 3px #333;
+    }
+    .mini-name { font-size: 16px; font-weight: 900; color: #fff; letter-spacing: -0.5px; line-height: 1; }
+
+    .instruccion {
+      font-size: 12px;
+      color: #555;
+      text-align: center;
+      max-width: 480px;
+      line-height: 1.6;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- PERFIL -->
+  <div>
+    <p class="label">Foto de perfil · 500 × 500</p>
+    <div class="perfil">
+      <div class="perfil-icon">
+        <svg width="90" height="86" viewBox="0 0 48 46" fill="none">
+          <!-- Icono COOPAR con glow -->
+          <defs>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="1.5" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <path filter="url(#glow)" fill="url(#grad1)" d="M25.946 44.938c-.664.845-2.021.375-2.021-.698V33.937a2.26 2.26 0 0 0-2.262-2.262H10.287c-.92 0-1.456-1.04-.92-1.788l7.48-10.471c1.07-1.497 0-3.578-1.842-3.578H1.237c-.92 0-1.456-1.04-.92-1.788L10.013.474c.214-.297.556-.474.92-.474h28.894c.92 0 1.456 1.04.92 1.788l-7.48 10.471c-1.07 1.498 0 3.579 1.842 3.579h11.377c.943 0 1.473 1.088.89 1.83L25.947 44.94z"/>
+          <defs>
+            <linearGradient id="grad1" x1="0" y1="0" x2="48" y2="46" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#7EB3FF"/>
+              <stop offset="100%" stop-color="#C084FC"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span class="perfil-name">COOPAR</span>
+      <span class="perfil-tagline">Coparentalidad</span>
+    </div>
+  </div>
+
+  <!-- HORIZONTAL -->
+  <div>
+    <p class="label">Banner / Stories · 600 × 200</p>
+    <div class="horizontal">
+      <div class="h-icon">
+        <svg width="56" height="54" viewBox="0 0 48 46" fill="none">
+          <path fill="url(#grad2)" d="M25.946 44.938c-.664.845-2.021.375-2.021-.698V33.937a2.26 2.26 0 0 0-2.262-2.262H10.287c-.92 0-1.456-1.04-.92-1.788l7.48-10.471c1.07-1.497 0-3.578-1.842-3.578H1.237c-.92 0-1.456-1.04-.92-1.788L10.013.474c.214-.297.556-.474.92-.474h28.894c.92 0 1.456 1.04.92 1.788l-7.48 10.471c-1.07 1.498 0 3.579 1.842 3.579h11.377c.943 0 1.473 1.088.89 1.83L25.947 44.94z"/>
+          <defs>
+            <linearGradient id="grad2" x1="0" y1="0" x2="48" y2="46" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#7EB3FF"/>
+              <stop offset="100%" stop-color="#C084FC"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <div class="h-text">
+        <p class="h-name">COOPAR</p>
+        <p class="h-tagline">Coparentalidad · Mediación · IA</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MINI PREVIEW -->
+  <div>
+    <p class="label">Preview tamaño real en Instagram</p>
+    <div class="mini-wrap">
+      <div style="text-align:center">
+        <div class="mini">
+          <svg width="28" height="27" viewBox="0 0 48 46" fill="none">
+            <path fill="url(#grad3)" d="M25.946 44.938c-.664.845-2.021.375-2.021-.698V33.937a2.26 2.26 0 0 0-2.262-2.262H10.287c-.92 0-1.456-1.04-.92-1.788l7.48-10.471c1.07-1.497 0-3.578-1.842-3.578H1.237c-.92 0-1.456-1.04-.92-1.788L10.013.474c.214-.297.556-.474.92-.474h28.894c.92 0 1.456 1.04.92 1.788l-7.48 10.471c-1.07 1.498 0 3.579 1.842 3.579h11.377c.943 0 1.473 1.088.89 1.83L25.947 44.94z"/>
+            <defs>
+              <linearGradient id="grad3" x1="0" y1="0" x2="48" y2="46" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#7EB3FF"/>
+                <stop offset="100%" stop-color="#C084FC"/>
+              </linearGradient>
+            </defs>
+          </svg>
+          <span class="mini-name">CO</span>
+        </div>
+        <p style="color:#555; font-size:10px; margin-top:6px;">Feed</p>
+      </div>
+      <div style="color:#444; font-size:20px;">→</div>
+      <p style="color:#666; font-size:12px; max-width:200px; line-height:1.6;">
+        Así se ve el ícono en el feed de Instagram y en los comentarios.
+      </p>
+    </div>
+  </div>
+
+  <p class="instruccion">
+    Capturá cada versión con <strong style="color:#888">Win + Shift + S</strong> seleccionando el área.<br/>
+    La foto de perfil va recortada en círculo por Instagram — usá la versión redonda.
+  </p>
+
+</body>
+</html>

@@ -32,9 +32,12 @@ service cloud.firestore {
 
     // ── Salas ────────────────────────────────────────────────────────────────
     match /salas/{salaId} {
-      // Cualquier usuario autenticado puede leer el documento de sala para
-      // verificar si el código existe antes de unirse.
-      allow read: if autenticado();
+      // Participantes siempre pueden leer su sala.
+      // Salas con menos de 2 participantes son legibles para el flujo de invitación.
+      allow read: if autenticado() && (
+        request.auth.uid in resource.data.participantes ||
+        resource.data.participantes.size() < 2
+      );
 
       // Solo el creador puede crear la sala (y debe estar en participantes).
       allow create: if autenticado() &&

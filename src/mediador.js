@@ -109,19 +109,18 @@ IDENTIDADES:
 SEÑAL DETECTADA: ${clasificacion.justificacion}
 ESCALATION RISK: ${clasificacion.escalation_risk}
 
-TAREA: Generá una apertura breve y una pregunta concreta para ayudar al emisor a reformular su mensaje.
+TAREA: Describí la señal detectada y proponé una versión alternativa concreta del mensaje.
 
 REGLAS:
-- Apertura: 1 oración. Reflejar la situación sin juzgar. NO usar "frustración", "entiendo cómo te sentís".
-- Pregunta: directa, orientada a qué quiere lograr con el mensaje.
-- Todo en primera persona del emisor — es asistencia, no mediación.
-- NO reformular el mensaje todavía.
+- Apertura: 1 oración objetiva que nombra la señal sin acusar ni juzgar. NO usar "frustración", "entiendo cómo te sentís".
+- Sugerencia: versión alternativa del mensaje en primera persona del emisor, con su registro natural y coloquial. Sin formalidades innecesarias. Que preserve la intención real eliminando la señal problemática.
+- NO inventar información que no está en el mensaje original.
 - NO tomar partido.
 
 Devolvé SOLO este JSON:
 {
-  "apertura": "frase breve que refleja la situación",
-  "pregunta": "pregunta concreta al emisor",
+  "apertura": "1 oración que nombra la señal objetivamente",
+  "sugerencia": "versión alternativa en primera persona del emisor",
   "justificacion": "1 oración"
 }`,
         },
@@ -138,7 +137,8 @@ Devolvé SOLO este JSON:
       tipo: "directo",
       cambioSustancial: false,
       apertura: parsed.apertura || "",
-      pregunta: parsed.pregunta || "",
+      sugerencia: parsed.sugerencia || "",
+      pregunta: "",
       contextoNuevo: "",
       requiereAcuerdo: false,
       justificacion: parsed.justificacion || clasificacion.justificacion,
@@ -148,8 +148,9 @@ Devolvé SOLO este JSON:
       mensajeTransformado: "",
       tipo: "directo",
       cambioSustancial: false,
-      apertura: "Antes de enviarlo, revisemos juntos cómo decirlo.",
-      pregunta: "¿Qué querés lograr con este mensaje?",
+      apertura: "El mensaje tiene una señal que puede dificultar la comunicación.",
+      sugerencia: "",
+      pregunta: "",
       contextoNuevo: "",
       requiereAcuerdo: false,
       justificacion: "Error en asistencia directo medio — fallback",
@@ -223,6 +224,283 @@ Devolvé SOLO este JSON:
       requiereAcuerdo: false,
       justificacion: "Error en asistencia directo intenso — fallback",
     };
+  }
+}
+
+export async function analizarLoopConversacional(mensajes, perfil) {
+  const nombreEmisor = perfil?.nombrePropio || "el usuario";
+  const nombreReceptor = perfil?.nombreOtra || "la otra parte";
+  const textoMensajes = mensajes.map((m, i) => `[${i + 1}]: ${m.transformado || m.original}`).join("\n");
+
+  try {
+    const data = await callOpenAI({
+      model: "gpt-4o-mini",
+      messages: [
+        {
+          role: "system",
+          content: `Analizás mensajes de ${nombreEmisor} enviados sin recibir respuesta de ${nombreReceptor}.
+
+TAREA: identificá si hay un patrón problemático.
+
+CATEGORÍAS:
+- "ok": menos de 3 temas distintos Y sin repetición insistente → no intervenir
+- "temas_multiples": 3 o más temas distintos — se está abordando demasiado a la vez
+- "insistencia": el mismo tema aparece 3 o más veces — hay una preocupación urgente sin respuesta
+
+REGLAS:
+- Un "tema" = una necesidad o situación concreta (ej: "cuota de enero", "médico de Juan", "visita del sábado")
+- Múltiples oraciones sobre el mismo tema = UN solo tema
+- Sé conservador: solo "insistencia" si hay repetición real y clara
+- Los temas deben ser breves (2-5 palabras máximo)
+- Solo "temas_multiples" si hay 3 temas genuinamente distintos
+
+Devolvé SOLO este JSON:
+{
+  "tipo": "ok" | "temas_multiples" | "insistencia",
+  "temas": ["tema 1", "tema 2"],
+  "resumen": "1 oración dirigida al emisor en segunda persona (vos) sobre lo que está pasando. Ej: 'Mandaste varios mensajes sobre la cuota sin recibir respuesta.' o 'Estás abordando varios temas a la vez sin que el otro haya respondido.'"
+}`,
+        },
+        { role: "user", content: textoMensajes },
+      ],
+      max_tokens: 150,
+      temperature: 0.1,
+    });
+
+    const texto = data.choices?.[0]?.message?.content?.trim();
+    const parsed = JSON.parse(texto.replace(/```json|```/g, "").trim());
+    return {
+      tipo: parsed.tipo || "ok",
+      temas: parsed.temas || [],
+      resumen: parsed.resumen || "",
+    };
+  } catch {
+    return { tipo: "ok", temas: [], resumen: "" };
+  }
+}
+
+export async function generarMensajeUrgencia(mensajes, perfil) {
+  const nombreEmisor = perfil?.nombrePropio || "una de las partes";
+  const textoMensajes = mensajes.slice(-3).map(m => m.transformado || m.original).join("\n");
+
+  try {
+    const data = await callOpenAI({
+      model: "gpt-4o-mini",
+      messages: [
+        {
+          role: "system",
+          content: `Sos un mediador coparental. ${nombreEmisor} envió consultas sin recibir respuesta.
+
+Generá UN mensaje para la otra parte que:
+1. Informe que ${nombreEmisor} tiene consultas pendientes esperando respuesta (sin reproducir el tono de sus mensajes)
+2. Pregunte si necesitan información adicional o si hay algo que dificulte responder
+3. Pida que indiquen cuándo podrían dar una respuesta
+
+Tono: respetuoso, sin presión, sin usar "urgente" ni "importante". Tercera persona, voz del sistema mediador. Máximo 3 oraciones. Español rioplatense.
+Devolvé SOLO el mensaje.`,
+        },
+        { role: "user", content: textoMensajes },
+      ],
+      max_tokens: 80,
+      temperature: 0.1,
+    });
+
+    return data.choices?.[0]?.message?.content?.trim()
+      || `${nombreEmisor} tiene consultas pendientes que esperan respuesta. ¿Podés indicar cuándo podrías responder?`;
+  } catch {
+    return `${perfil?.nombrePropio || "una de las partes"} tiene consultas pendientes que esperan respuesta. ¿Podés indicar cuándo podrías responder?`;
+  }
+}
+
+export async function iniciarAsistenciaLoop(mensajes, analisis, perfil, contextoSala = "") {
+  const nombreEmisor = perfil?.nombrePropio || "el usuario";
+  const situacion = analisis.tipo === "insistencia"
+    ? `${nombreEmisor} insistió varias veces sobre el mismo tema sin recibir respuesta.`
+    : `${nombreEmisor} está abordando múltiples temas (${analisis.temas?.join(", ")}) sin respuesta.`;
+
+  try {
+    const data = await callOpenAI({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: `Sos un asistente empático en una app de coparentalidad.
+
+Situación: ${situacion}
+Contexto de la relación: ${contextoSala || "Sin contexto previo"}
+
+TAREA: Abrí el diálogo conteniendo emocionalmente a ${nombreEmisor}. Reconocé lo difícil que es esperar sin respuesta cuando hay temas de los chicos pendientes. Hacé UNA pregunta sobre qué es lo que más le pesa en este momento.
+
+REGLAS:
+- Apertura: 1-2 oraciones de contención real. No minimizar.
+- NO usar "frustración". NO decir "entiendo cómo te sentís".
+- Pregunta: orientada a qué siente o qué le genera más ansiedad en esta espera.
+- Español rioplatense, informal.
+
+Devolvé SOLO este JSON:
+{
+  "apertura": "...",
+  "pregunta": "..."
+}`,
+        },
+        { role: "user", content: "inicio" },
+      ],
+      max_tokens: 150,
+      temperature: 0.4,
+    });
+
+    const texto = data.choices?.[0]?.message?.content?.trim();
+    const parsed = JSON.parse(texto.replace(/```json|```/g, "").trim());
+    return {
+      apertura: parsed.apertura || "",
+      pregunta: parsed.pregunta || "¿Qué es lo que más te pesa de esta espera?",
+    };
+  } catch {
+    return {
+      apertura: "Esperar sin respuesta cuando hay temas de los chicos pendientes puede ser muy difícil.",
+      pregunta: "¿Qué es lo que más te pesa de esta espera?",
+    };
+  }
+}
+
+export async function iniciarAyudaEmpatica(mensajeOriginal, historialConversacion, perfil, contextoSala = "") {
+  const nombreEmisor = perfil?.nombrePropio || "el usuario";
+  const nombreReceptor = perfil?.nombreOtra || "la otra parte";
+  const nombreHijos = perfil?.nombreHijos || "los chicos";
+
+  const historialTexto = historialConversacion.slice(-8).map(m => {
+    const nombre = m.autorId === "sistema" ? "SISTEMA" : m.esMio ? nombreEmisor : nombreReceptor;
+    return `[${nombre}]: ${m.transformado || m.original}`;
+  }).join("\n");
+
+  try {
+    const data = await callOpenAI({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: `Sos un asistente empático en una app de coparentalidad. Una persona quiso enviar un mensaje que no pudo enviarse por contener contenido inadecuado.
+
+IDENTIDADES:
+- Quien escribe: ${nombreEmisor}
+- La otra parte: ${nombreReceptor}
+- Los hijos: ${nombreHijos}
+- Contexto de la situación: ${contextoSala || "Sin contexto previo"}
+- Historial reciente:
+${historialTexto || "Sin historial"}
+
+TAREA: Abrir el diálogo de ayuda con calidez. Primero reconocé lo que está viviendo ${nombreEmisor} — sin minimizar, sin juzgar, sin decirle qué debería sentir. Luego hacé UNA pregunta abierta para entender qué le está pasando o qué necesita comunicar.
+
+REGLAS:
+- La apertura DEBE contener emocionalmente al emisor: reconocer que esto es difícil, que tiene sentido que esté así, sin psicoanalizarlo.
+- La pregunta debe orientarse a qué siente, qué le pesa, o qué quiere que el otro entienda.
+- NO usar "frustración". NO decir "entiendo cómo te sentís". NO psicoanalizar.
+- Tono cálido, sin juicio, informal. Español rioplatense.
+- Apertura: 1-2 oraciones de contención real.
+- Pregunta: 1 oración abierta.
+
+Devolvé SOLO este JSON:
+{
+  "apertura": "frase que contiene emocionalmente al emisor — reconoce lo que está viviendo",
+  "pregunta": "pregunta abierta para entender qué siente o qué necesita decir"
+}`,
+        },
+        { role: "user", content: `Mensaje que no pudo enviarse: "${mensajeOriginal}"` },
+      ],
+      max_tokens: 200,
+      temperature: 0.4,
+    });
+
+    const texto = data.choices?.[0]?.message?.content?.trim();
+    const parsed = JSON.parse(texto.replace(/```json|```/g, "").trim());
+    return { apertura: parsed.apertura || "", pregunta: parsed.pregunta || "¿Qué es lo que te está pesando en este momento?" };
+  } catch {
+    return { apertura: "Parece que hay algo difícil en todo esto.", pregunta: "¿Qué es lo que te está pesando en este momento?" };
+  }
+}
+
+export async function continuarAyudaEmpatica(respuesta, historialEmpatico, mensajeOriginal, historialConversacion, perfil, contextoSala = "", modoMediado = true) {
+  const nombreEmisor = perfil?.nombrePropio || "el usuario";
+  const nombreReceptor = perfil?.nombreOtra || "la otra parte";
+  const nombreHijos = perfil?.nombreHijos || "los chicos";
+
+  const historialTexto = historialConversacion.slice(-8).map(m => {
+    const nombre = m.autorId === "sistema" ? "SISTEMA" : m.esMio ? nombreEmisor : nombreReceptor;
+    return `[${nombre}]: ${m.transformado || m.original}`;
+  }).join("\n");
+
+  const dialogoEmpatico = historialEmpatico.map(h =>
+    `Asistente: ${h.apertura ? h.apertura + " " : ""}${h.pregunta || ""}\n${nombreEmisor}: ${h.respuesta || ""}`
+  ).join("\n");
+
+  try {
+    const data = await callOpenAI({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: `Sos un asistente empático en una app de coparentalidad. Estás ayudando a ${nombreEmisor} a reformular un mensaje que no pudo enviarse.
+
+IDENTIDADES:
+- Quien escribe: ${nombreEmisor}
+- La otra parte: ${nombreReceptor}
+- Los hijos: ${nombreHijos}
+- Contexto: ${contextoSala || "Sin contexto previo"}
+- Historial conversación (solo como contexto de fondo):
+${historialTexto || "Sin historial"}
+
+MENSAJE ORIGINAL QUE NO PUDO ENVIARSE:
+"${mensajeOriginal}"
+
+⚠️ El mensaje propuesto DEBE referirse a este mismo tema y necesidad. No mezclar con otros temas del historial.
+
+DIÁLOGO DE AYUDA HASTA AHORA:
+${dialogoEmpatico}
+
+TAREA: Evaluá si ya tenés suficiente información para proponer un mensaje reformulado, o si necesitás continuar el diálogo.
+
+CRITERIO para proponer (decision="propuesta"):
+- Ya sabés qué siente ${nombreEmisor}, qué quiere comunicar y con qué intención.
+- El diálogo tuvo al menos 2 intercambios. Si llegaste a 3 o más, siempre proponés.
+
+CRITERIO para continuar (decision="continuar"):
+- Falta entender el fondo emocional o la necesidad concreta real.
+
+Si CONTINUÁS: seguí conteniendo emocionalmente a ${nombreEmisor}. No solo preguntes — reconocé lo que dijo antes de preguntar. UNA sola pregunta nueva que profundice. Sin "frustración", sin psicoanalizar.
+
+Si PROPONÉS: el mensaje debe:
+- Tratar el MISMO tema que el mensaje original — sin derivar a otros temas del historial
+- Reformular eliminando el contenido problemático y conservando la intención real
+- Ser en primera persona de ${nombreEmisor}
+- Ser concreto, respetuoso y enviable tal cual
+- Reflejar lo que ${nombreEmisor} expresó en el diálogo — no inventar
+- Español rioplatense${!modoMediado ? `
+- MODO DIRECTO: conservar el registro natural y coloquial del emisor. Sin formalidades. Que suene a cómo él/ella habla, no a un texto redactado.` : ""}
+
+Devolvé SOLO este JSON:
+{
+  "decision": "continuar" | "propuesta",
+  "apertura": "si continuar: reconocimiento breve de lo que dijo — no vacío",
+  "pregunta": "si continuar: la siguiente pregunta",
+  "mensajePropuesto": "si propuesta: el mensaje reformulado completo, en primera persona"
+}`,
+        },
+        { role: "user", content: respuesta },
+      ],
+      max_tokens: 350,
+      temperature: 0.3,
+    });
+
+    const texto = data.choices?.[0]?.message?.content?.trim();
+    const parsed = JSON.parse(texto.replace(/```json|```/g, "").trim());
+    return {
+      decision: parsed.decision || "continuar",
+      apertura: parsed.apertura || "",
+      pregunta: parsed.pregunta || "",
+      mensajePropuesto: parsed.mensajePropuesto || "",
+    };
+  } catch {
+    return { decision: "propuesta", apertura: "", pregunta: "", mensajePropuesto: mensajeOriginal };
   }
 }
 
@@ -492,6 +770,37 @@ Respondé SOLO con el JSON.`,
       contextoNuevo: "",
       requiereAcuerdo: false,
     };
+  }
+}
+
+export async function categorizarAcuerdo(texto) {
+  const CATEGORIAS = ["Salud", "Educación", "Economía", "Visitas y convivencia", "Logística cotidiana", "Comunicación", "Otros"];
+  try {
+    const data = await callOpenAI({
+      model: "gpt-4o-mini",
+      messages: [
+        {
+          role: "system",
+          content: `Clasificá el siguiente acuerdo coparental en UNA de estas categorías exactas:
+- Salud: médico, medicación, terapia, vacunas, alimentación, salud mental
+- Educación: colegio, jardín, actividades extracurriculares, tutoría, apoyo escolar
+- Economía: cuota alimentaria, gastos extraordinarios, pagos, deudas, dinero
+- Visitas y convivencia: régimen de visitas, vacaciones, feriados, convivencia, tiempo con cada progenitor
+- Logística cotidiana: retiros, entregas, horarios, traslados diarios, rutinas
+- Comunicación: reglas de comunicación entre las partes, notificaciones, avisos
+- Otros: cualquier cosa que no encaje en las anteriores
+
+Devolvé SOLO el nombre exacto de la categoría (una sola palabra o frase), sin explicación, sin puntos.`,
+        },
+        { role: "user", content: texto },
+      ],
+      max_tokens: 15,
+      temperature: 0,
+    });
+    const cat = data.choices?.[0]?.message?.content?.trim();
+    return CATEGORIAS.includes(cat) ? cat : "Otros";
+  } catch {
+    return "Otros";
   }
 }
 

@@ -9,6 +9,8 @@ export default function Login() {
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
   const [cargando, setCargando] = useState(false);
+  const [aceptaTerminos, setAceptaTerminos] = useState(false);
+  const [mostrarPolitica, setMostrarPolitica] = useState(false);
 
   const input = {
     width: "100%", padding: "13px 16px", borderRadius: 12,
@@ -38,6 +40,7 @@ export default function Login() {
   async function handleRegistro() {
     if (!email || !password) { setError("Completá todos los campos."); return; }
     if (password.length < 6) { setError("La contraseña debe tener al menos 6 caracteres."); return; }
+    if (!aceptaTerminos) { setError("Tenés que aceptar la política de privacidad para registrarte."); return; }
     setCargando(true); setError("");
     try {
       // Guardar código de invitación antes de registrarse
@@ -73,6 +76,7 @@ export default function Login() {
   }
 
   return (
+    <>
     <div style={{ minHeight: "100vh", background: "#F1F3F6", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
       <div style={{ background: "#fff", borderRadius: 20, padding: "36px 28px", width: "100%", maxWidth: 400, boxShadow: "0 4px 24px rgba(0,0,0,0.10)" }}>
 
@@ -130,6 +134,30 @@ export default function Login() {
           />
         )}
 
+        {modo === "registro" && (
+          <div style={{ marginBottom: 14 }}>
+            <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                checked={aceptaTerminos}
+                onChange={(e) => { setAceptaTerminos(e.target.checked); setError(""); }}
+                style={{ marginTop: 2, width: 16, height: 16, flexShrink: 0, cursor: "pointer" }}
+              />
+              <span style={{ fontSize: 13, color: "#546E7A", lineHeight: 1.5 }}>
+                Acepto la{" "}
+                <button
+                  type="button"
+                  onClick={() => setMostrarPolitica(true)}
+                  style={{ color: "#5080FF", background: "transparent", border: "none", cursor: "pointer", fontSize: 13, textDecoration: "underline", fontFamily: "inherit", padding: 0 }}
+                >
+                  política de privacidad
+                </button>
+                {" "}y el uso de mis datos para la asistencia coparental.
+              </span>
+            </label>
+          </div>
+        )}
+
         {/* Botón principal */}
         {modo === "ingreso" && (
           <button onClick={handleIngreso} disabled={cargando} style={{ ...boton, opacity: cargando ? 0.7 : 1 }}>
@@ -168,5 +196,44 @@ export default function Login() {
 
       </div>
     </div>
+
+    {mostrarPolitica && (
+
+      <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "flex-end", justifyContent: "center", zIndex: 100 }}>
+        <div style={{ background: "#fff", borderRadius: "20px 20px 0 0", padding: "28px 24px 40px", width: "100%", maxWidth: 480, maxHeight: "80vh", overflowY: "auto" }}>
+          <div style={{ width: 36, height: 4, background: "#e0e0e0", borderRadius: 2, margin: "0 auto 20px" }} />
+          <h3 style={{ fontSize: 16, fontWeight: 700, color: "#111", marginBottom: 4 }}>Política de Privacidad</h3>
+          <p style={{ fontSize: 12, color: "#8696a0", marginBottom: 20 }}>Ley 25.326 de Protección de Datos Personales (Argentina)</p>
+
+          {[
+            { titulo: "¿Qué datos recopilamos?", texto: "Email de registro, mensajes intercambiados en la sala, acuerdos alcanzados y contexto de comunicación que vos mismo/a ingresás." },
+            { titulo: "¿Para qué los usamos?", texto: "Exclusivamente para facilitar la comunicación coparental asistida. Tus mensajes son procesados por modelos de inteligencia artificial (OpenAI) para generar asistencia en tiempo real." },
+            { titulo: "¿Quién procesa tus datos?", texto: "Los datos se almacenan en Firebase (Google LLC). Los mensajes son enviados a OpenAI para su procesamiento. Ningún otro tercero tiene acceso a tu información." },
+            { titulo: "¿Cuánto tiempo los guardamos?", texto: "Los datos se conservan mientras tu cuenta esté activa. Podés solicitar la eliminación completa de tu cuenta y datos en cualquier momento." },
+            { titulo: "Tus derechos (Ley 25.326)", texto: "Tenés derecho de acceso, rectificación, supresión y confidencialidad de tus datos. Para ejercerlos, contactá a coordinados.app@gmail.com." },
+            { titulo: "Uso en fase de prueba", texto: "Esta aplicación se encuentra en etapa de prueba controlada. No se comparte información con terceros ni se usa con fines comerciales." },
+          ].map(({ titulo, texto }) => (
+            <div key={titulo} style={{ marginBottom: 16 }}>
+              <p style={{ fontSize: 13, fontWeight: 700, color: "#1B2D4A", margin: "0 0 4px" }}>{titulo}</p>
+              <p style={{ fontSize: 13, color: "#546E7A", lineHeight: 1.6, margin: 0 }}>{texto}</p>
+            </div>
+          ))}
+
+          <button
+            onClick={() => { setMostrarPolitica(false); setAceptaTerminos(true); }}
+            style={{ width: "100%", padding: "13px", borderRadius: 14, background: "#5080FF", color: "#fff", border: "none", fontSize: 15, fontWeight: 600, cursor: "pointer", marginTop: 8, fontFamily: "inherit" }}
+          >
+            Entendido, acepto
+          </button>
+          <button
+            onClick={() => setMostrarPolitica(false)}
+            style={{ width: "100%", padding: "12px", borderRadius: 14, background: "transparent", color: "#8696a0", border: "none", fontSize: 13, cursor: "pointer", fontFamily: "inherit", marginTop: 4 }}
+          >
+            Cerrar sin aceptar
+          </button>
+        </div>
+      </div>
+    )}
+    </>
   );
 }

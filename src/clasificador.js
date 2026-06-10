@@ -1,7 +1,6 @@
-import { RUNTIME_CONSTITUTION_STANDARD, RUNTIME_CONSTITUTION_PROTECTIVE } from "./principios";
 import { callOpenAI } from "./openai";
 
-export async function clasificar(mensaje, historialConversacion, perfil, contextoSala = "", modoActual = "unknown", modoMediado = true) {
+export async function clasificar(mensaje, historialConversacion, perfil, contextoSala = "", _modoActual = "unknown", modoMediado = true) {
   const historialTexto = historialConversacion.slice(-12).map(m => {
     const nombre = m.autorId === "sistema" ? "SISTEMA" : m.esMio ? (perfil?.nombrePropio || "Emisor") : (perfil?.nombreOtra || "Receptor");
     return `[${nombre}]: ${m.transformado || m.original}`;
@@ -78,11 +77,15 @@ PASO 5 — DECISION (orden de precedencia estricto)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 1. ¿Señal crítica grave? → bloquear (Paso 1)
 2. ¿confidence=low y sin señal crítica? → pedir_contexto
-3. ¿Contenido logístico sobre retiro/entrega/visitas con datos incompletos y escalation_risk ≤ 2? → coordinar
-4. ¿Hay contenido útil pero tono problemático?
+3. ¿El mensaje está coordinando UN retiro o entrega específico e inmediato (ejemplos: "paso a buscarlo mañana", "¿a qué hora lo llevo?", "¿dónde te lo entrego el sábado?") Y le faltan datos concretos (día, hora o lugar) Y escalation_risk ≤ 2? → coordinar
+   NUNCA usar coordinar para: preguntas legales, cambios de custodia, "centro de vida", negociaciones sobre régimen de visitas, acuerdos generales, o cualquier mensaje que no sea la coordinación puntual de un traslado físico inminente.
+4. ¿El mensaje es SOLO agresión, insulto o descarga emocional sin ningún contenido funcional transmisible?
+   (Ej: "sos una deficiente mental", "sos un inútil", "te odio", pura descarga sin pedido ni propuesta)
+   → bloquear. No hay nada útil que reformular. Esto aplica en MODO MEDIADO y DIRECTO.
+5. ¿Hay contenido útil pero tono problemático? (insulto + pedido concreto, agresión + propuesta)
    - Si reformulación viable → transformar
    - Si requiere que el emisor proponga algo primero → asistir
-5. ¿Mensaje neutro, cooperativo o ambiguo sin señal? → dejar_pasar
+6. ¿Mensaje neutro, cooperativo o ambiguo sin señal? → dejar_pasar
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 PASO 6 — REQUIRES_AGREEMENT
@@ -108,7 +111,7 @@ PASO 7 — AUTOCHECK
 □ confidence=low + decision=bloquear sin señal crítica → corregir a pedir_contexto
 □ decision=pedir_contexto + confidence=high → corregir confidence a medium
 □ mode=protective + escalation_risk < 4 → revisar Pasos 2 y 4
-□ decision=bloquear + mode=standard + escalation_risk < 4 → revisar
+□ decision=bloquear + mode=standard + escalation_risk < 3 + NO es insulto puro → revisar
 □ decision=coordinar + mode=protective → corregir mode a standard
 □ requires_agreement=true + decision=dejar_pasar → revisar consistencia
 
@@ -151,8 +154,68 @@ OUTPUT — devolvé SOLO este JSON:
       escalation_risk: 1,
       confidence: "low",
       requires_agreement: false,
-      nivel_directo: "ninguno",
-      justificacion: "Error en clasificación — solicitando contexto por precaución",
+      nivel_directo: "medio",
+      justificacion: "Error en clasificación — asistencia preventiva por precaución",
+    };
+  }
+}
+
+export async function preclasificarDirecto(mensaje, perfil) {
+  const nombreEmisor = perfil?.nombrePropio || "el usuario";
+  const nombreReceptor = perfil?.nombreOtra || "la otra parte";
+
+  try {
+    const data = await callOpenAI({
+      model: "gpt-4o-mini",
+      messages: [
+        {
+          role: "system",
+          content: `Detectás señales problemáticas en mensajes coparentales en modo directo.
+El emisor (${nombreEmisor}) habla directamente con la otra parte (${nombreReceptor}).
+
+NIVELES (en orden de precedencia):
+ninguno  — mensaje limpio, sin señales de ningún tipo
+leve     — SOLO errores ortográficos o de tipeo; contenido y tono completamente adecuados
+medio    — ironía, manipulación, doble sentido, pasivo-agresividad, sesgo, comparaciones negativas
+intenso  — insultos directos, amenazas explícitas, violencia verbal o psicológica
+
+REGLAS:
+- "leve" SOLO si el único problema es tipeo/ortografía. Cualquier señal de tono → "medio".
+- "intenso" solo para violencia verbal explícita, no para mensajes incómodos.
+
+Devolvé SOLO este JSON:
+{
+  "nivel": "ninguno" | "leve" | "medio" | "intenso",
+  "escalation_risk": 0-4,
+  "justificacion": "1 oración"
+}`,
+        },
+        { role: "user", content: mensaje },
+      ],
+      max_tokens: 80,
+      temperature: 0.1,
+    });
+
+    const texto = data.choices?.[0]?.message?.content?.trim();
+    const parsed = JSON.parse(texto.replace(/```json|```/g, "").trim());
+    return {
+      mode: "standard",
+      decision: "dejar_pasar",
+      escalation_risk: parsed.escalation_risk ?? 0,
+      confidence: "high",
+      requires_agreement: false,
+      nivel_directo: parsed.nivel || "ninguno",
+      justificacion: parsed.justificacion || "",
+    };
+  } catch {
+    return {
+      mode: "standard",
+      decision: "dejar_pasar",
+      escalation_risk: 1,
+      confidence: "low",
+      requires_agreement: false,
+      nivel_directo: "medio",
+      justificacion: "Error en pre-clasificación — intervención preventiva",
     };
   }
 }

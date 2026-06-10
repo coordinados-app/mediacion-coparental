@@ -2,6 +2,7 @@ import { useState } from "react";
 import { db } from "./firebase";
 import { IcoAcuerdos, IcoCaritaTriste, IcoCelebracion, IcoCorazon, IcoCheck, IcoMensaje, IcoCerrar } from "./components/icons";
 import { collection, addDoc, serverTimestamp, doc, setDoc } from "firebase/firestore";
+import { categorizarAcuerdo } from "./mediador";
 
 export default function ConfirmarAcuerdo({ mensaje, salaId, perfilUsuario, usuarioActual, onAcuerdo, onRechazo, onCerrar, onPuntoDeVista, generarSintesisAcuerdo }) {
   const [etapa, setEtapa] = useState("opciones");
@@ -20,6 +21,7 @@ export default function ConfirmarAcuerdo({ mensaje, salaId, perfilUsuario, usuar
 
   async function handleConfirmarSintesis() {
     if (!salaId) return;
+    const categoria = await categorizarAcuerdo(sintesis);
     await addDoc(collection(db, "salas", salaId, "acuerdos"), {
       texto: sintesis,
       mensajeOriginal: mensaje,
@@ -28,6 +30,7 @@ export default function ConfirmarAcuerdo({ mensaje, salaId, perfilUsuario, usuar
       nombreB: perfilUsuario?.nombreOtra || "Parte B",
       creadoPor: usuarioActual.uid,
       estado: "activo",
+      categoria,
     });
     await addDoc(collection(db, "salas", salaId, "mensajes"), {
       autorId: "sistema",
