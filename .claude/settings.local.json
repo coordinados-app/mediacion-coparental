@@ -4,7 +4,24 @@
       "PowerShell(cd \"c:\\\\Users\\\\draim\\\\mediacion-coparental\"; Get-ChildItem -Path \".\" | Select-Object Name, @{Name=\"Type\";Expression={if\\($_.PSIsContainer\\){\"DIR\"}else{\"FILE\"}}} | Format-Table -AutoSize)",
       "PowerShell(New-Item -ItemType Directory -Path \"c:\\\\Users\\\\draim\\\\mediacion-coparental\\\\functions\")",
       "PowerShell(Get-NetTCPConnection -LocalPort 5173 -ErrorAction SilentlyContinue)",
-      "Bash(git add *)"
+      "Bash(git add *)",
+      "Bash(git push *)",
+      "Bash(git remote *)",
+      "Bash(git config *)",
+      "Bash(pnpm --filter @ancla/db migrate dev --name add_via_reclamo)",
+      "Bash(pnpm --filter @ancla/db migrate:dev -- --name add_via_reclamo)",
+      "Bash(pnpm exec *)",
+      "Bash(npx tsc *)",
+      "Bash(node_modules/.bin/tsc --noEmit)",
+      "Bash(DATABASE_URL=\"postgresql://ancla:ancla_secret@localhost:5432/ancla_db\" packages/db/node_modules/.bin/prisma migrate dev --name reservas_quincho --schema packages/db/prisma/schema.prisma)",
+      "Bash(DATABASE_URL=\"postgresql://ancla:ancla_secret@localhost:5432/ancla_db\" packages/db/node_modules/.bin/prisma db push --schema packages/db/prisma/schema.prisma)",
+      "Read(//c/c/Users/draim/ancla/packages/db/**)",
+      "Bash(DATABASE_URL=\"postgresql://ancla:ancla_secret@localhost:5432/ancla_db\" packages/db/node_modules/.bin/tsx packages/db/src/seed.ts)",
+      "Read(//c/c/Users/draim/ancla/apps/mobile/**)",
+      "Bash(git *)"
+    ],
+    "additionalDirectories": [
+      "C:\\Users\\draim\\ancla\\apps\\web\\src\\app\\reservas"
     ]
   }
 }
